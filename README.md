@@ -171,6 +171,8 @@ Install **Solar MQTT Bridge** and configure it in the add-on's **Configuration**
 The web UI at `http://<home-assistant-ip>:8080` is for monitoring. Configuration
 values saved previously in `/data/bridge_config.json` are retained; configured
 add-on options override their matching values after the add-on restarts.
+On the first startup after this update, saved settings are also imported into
+the add-on options so they appear in the Configuration tab.
 
 Starting with version 1.0.3, the app can also be opened through Home Assistant
 Ingress. On the app page, enable **Show in sidebar** to add the Solar Bridge

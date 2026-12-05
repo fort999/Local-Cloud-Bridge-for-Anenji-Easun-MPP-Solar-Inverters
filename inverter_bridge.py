@@ -2,6 +2,7 @@ import socket, threading, struct, time, json, os, signal, sys, math
 from datetime import datetime
 from collections import deque
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.request import Request, urlopen
 import paho.mqtt.client as mqtt
 
 try:
@@ -158,6 +159,60 @@ def _apply_addon_options(cfg):
   except Exception as e:
     log_event("SYSTEM", f"Add-on options load error: {e}")
 
+def _migrate_legacy_config_to_addon_options(cfg):
+  try:
+    if os.path.exists(ADDON_OPTIONS_FILE):
+      with open(ADDON_OPTIONS_FILE, "r") as f:
+        current_options = json.load(f)
+    else:
+      current_options = {}
+    if not isinstance(current_options, dict):
+      return
+
+    migrated = {}
+    for key in (
+      "mqtt_host", "mqtt_port", "mqtt_user", "mqtt_pass", "web_port",
+      "max_battery_charge_amps", "max_battery_discharge_amps"
+    ):
+      value = cfg.get(key)
+      if key not in current_options and value is not None:
+        if key in ("mqtt_user", "mqtt_pass") and not value:
+          continue
+        migrated[key] = value
+
+    indicators = cfg.get("indicators", {})
+    for key in ("show_grid_bar", "show_solar_bar", "show_battery_bar", "show_load_bar"):
+      if key not in current_options:
+        migrated[key] = bool(indicators.get(key, True))
+
+    if "devices_json" not in current_options:
+      migrated["devices_json"] = json.dumps(
+        cfg.get("devices", []), separators=(",", ":"), ensure_ascii=False
+      )
+    if not migrated:
+      return
+
+    token = os.environ.get("SUPERVISOR_TOKEN")
+    if not token:
+      log_event("SYSTEM", "Cannot import saved settings: Supervisor token is unavailable")
+      return
+
+    api = os.environ.get("SUPERVISOR_API", "http://supervisor").rstrip("/")
+    request = Request(
+      f"{api}/addons/self/options",
+      data=json.dumps({"options": migrated}, ensure_ascii=False).encode("utf-8"),
+      headers={
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+      },
+      method="POST",
+    )
+    with urlopen(request, timeout=10):
+      pass
+    log_event("SYSTEM", "Imported existing settings into the add-on Configuration tab")
+  except Exception as e:
+    log_event("SYSTEM", f"Could not import saved settings into add-on options: {e}")
+
 def load_config():
   if os.path.exists(CONFIG_FILE):
     try:
@@ -197,6 +252,7 @@ def load_config():
         if "pv_kwh_offset" in d:
           off_val = float(d.pop("pv_kwh_offset") or 0.0)
           _migrate_pv_offset_into_energy_file(d.get("energy_file", ""), off_val)
+      _migrate_legacy_config_to_addon_options(cfg)
       save_config(cfg)
       return cfg
     except Exception as e:
