@@ -1561,6 +1561,8 @@ def render_main_page_html() -> str:
   .dpi-box{{transform-box:fill-box;transform-origin:center;transform:scale(var(--dpi-box,1));}}
   .kiosk-btn{{background:rgba(255,255,255,0.08);color:#99d5ff;border:1px solid rgba(153,213,255,0.4);padding:3px 9px;border-radius:4px;font-size:11px;font-family:'Courier New',monospace;cursor:pointer;font-weight:bold;}}
   .kiosk-btn:hover{{background:rgba(255,255,255,0.2);color:#fff;}}
+  .mqtt-status{{display:inline-flex;align-items:center;gap:6px;cursor:default;}}
+  .mqtt-status-dot{{width:8px;height:8px;border-radius:50%;background:#f44336;}}
   .dpi-panel{{display:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;background:#131c2e;border:1px solid #355280;border-radius:6px;padding:6px 12px;margin-top:6px;font-size:11.5px;color:#b3e5fc;font-family:'Courier New',monospace;}}
   .dpi-panel label{{display:flex;align-items:center;gap:5px;font-weight:bold;}}
   .dpi-panel input[type=range]{{width:78px;accent-color:#4fc3f7;cursor:pointer;}}
@@ -1691,8 +1693,10 @@ def render_main_page_html() -> str:
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
         <button class="kiosk-btn" onclick="toggleDpiPanel()">⚙ DPI</button>
         <button id="kiosk_toggle_btn" class="kiosk-btn" onclick="toggleKioskMode()">⛶ SCREEN ONLY</button>
+        <span class="kiosk-btn mqtt-status" role="status" id="mqtt_status_btn" title="Connecting...">
+          <span id="mqtt_status_dot" class="mqtt-status-dot" aria-hidden="true"></span> MQTT
+        </span>
         <button id="lang_toggle_btn" class="kiosk-btn" type="button" onclick="togglePanelLanguage()" aria-label="Change panel language">RU</button>
-        <span style="white-space:nowrap;color:#90a4ae;font-size:11px;">MQTT: <span id="mqtt_msg" style="font-weight:bold;">Connecting...</span></span>
       </div>
     </div>
   </div>
@@ -2021,9 +2025,11 @@ def render_main_page_html() -> str:
       const ind = d.indicators || {{}};
 
       const mcol = d.mqtt.connected ? '#4caf50' : '#f44336';
-      const mm = document.getElementById('mqtt_msg');
-      mm.style.color = mcol;
-      setText('mqtt_msg', d.mqtt.msg);
+      const mqttStatus = document.getElementById('mqtt_status_btn');
+      const mqttDot = document.getElementById('mqtt_status_dot');
+      mqttStatus.title = d.mqtt.msg;
+      mqttStatus.setAttribute('aria-label', d.mqtt.connected ? 'MQTT connected' : 'MQTT disconnected');
+      mqttDot.style.backgroundColor = mcol;
 
       setText('top_pv', d.top.tot_pv_w);
       setText('top_batt_sign', d.top.batt_sign);
