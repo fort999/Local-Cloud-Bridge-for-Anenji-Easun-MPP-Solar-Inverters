@@ -1,6 +1,5 @@
 import socket, threading, struct, time, json, os, signal, sys, math
 from datetime import datetime
-from collections import deque
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.request import Request, urlopen
 import paho.mqtt.client as mqtt
@@ -17,7 +16,6 @@ CONFIG_FILE = os.path.join(DATA_DIR, "bridge_config.json")
 EVENT_LOG_FILE = os.path.join(DATA_DIR, "bridge_events.log")
 ADDON_OPTIONS_FILE = os.path.join(DATA_DIR, "options.json")
 
-event_history = deque(maxlen=60)
 event_lock = threading.Lock()
 mqtt_op_lock = threading.Lock()
 
@@ -26,23 +24,11 @@ def log_event(source: str, msg: str):
   entry = f"[{ts}] [{source}] {msg}"
   print(entry)
   with event_lock:
-    event_history.appendleft(entry)
     try:
       with open(EVENT_LOG_FILE, "a") as f:
         f.write(entry + "\n")
     except Exception:
       pass
-
-def load_initial_events():
-  if os.path.exists(EVENT_LOG_FILE):
-    try:
-      with open(EVENT_LOG_FILE, "r") as f:
-        for line in [l.strip() for l in f.readlines() if l.strip()][-60:]:
-          event_history.appendleft(line)
-    except Exception:
-      pass
-
-load_initial_events()
 
 DEFAULT_CONFIG = {
   "mqtt_host": "192.168.0.100",
@@ -1460,9 +1446,6 @@ def build_api_data() -> dict:
   avail_cap_kw = f"{avail_cap_w / 1000.0:.1f}".rstrip("0").rstrip(".") if avail_cap_w > 0 else "0"
   cards_html = "".join(render_device_card_html(d_id, dev) for d_id, dev in devices_map.items())
 
-  with event_lock:
-    log_lines = "\n".join(event_history) if event_history else "No events recorded yet."
-
   return {
     "mqtt": {
       "connected": mqtt_status["connected"], "msg": mqtt_status["rc_msg"],
@@ -1506,7 +1489,7 @@ def build_api_data() -> dict:
       "w": abs(batt_w), "a": abs(batt_a), "rev": (batt_w < 0),
       "xfer_txt": xfer_txt, "online_islands": online_islands_count
     },
-    "islands": islands_payload, "cards_html": cards_html, "log_lines": log_lines
+    "islands": islands_payload, "cards_html": cards_html
   }
 
 def render_main_page_html() -> str:
@@ -1736,10 +1719,6 @@ def render_main_page_html() -> str:
   </div>
 
   <div id="device_cards" class="non-kiosk"></div>
-  <div class="non-kiosk" style='background:#161616;padding:15px;border-radius:8px;margin-bottom:15px;border:1px solid #333;'>
-    <h3 style='margin-top:0;font-size:15px;'>📋 Recent Disconnects, Writes & Events Log ({EVENT_LOG_FILE})</h3>
-    <pre id="event_log_pre" style='background:#0d0d0d;color:#ffb74d;padding:10px;border-radius:6px;max-height:200px;overflow-y:auto;font-size:12px;margin:0;'>Loading...</pre>
-  </div>
   <script>
   const DPI_KEY = 'solar_lcd_dpi_v40';
   function applyLcdDpi(cfg) {{
@@ -2212,7 +2191,6 @@ def render_main_page_html() -> str:
 
       const dc = document.getElementById('device_cards');
       if (dc.innerHTML !== d.cards_html) dc.innerHTML = d.cards_html;
-      setText('event_log_pre', d.log_lines);
     }} catch (e) {{}}
   }}
 
