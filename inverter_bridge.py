@@ -1653,7 +1653,7 @@ def render_main_page_html() -> str:
   </div>
   <div class="non-kiosk">
     <h3>Bridge Configuration ({CONFIG_FILE})</h3>
-    <form method="POST" action="/save">
+    <form method="POST" action="save">
       <textarea name="cfg" rows="28">{get_masked_config_json()}</textarea><br><br>
       <button type="submit">Save Configuration & Reconnect MQTT</button>
     </form>
@@ -1933,7 +1933,7 @@ def render_main_page_html() -> str:
 
   async function pollData() {{
     try {{
-      const r = await fetch('/api/data');
+      const r = await fetch('api/data');
       if (!r.ok) return;
       const d = await r.json();
       const ind = d.indicators || {{}};
@@ -2139,11 +2139,22 @@ def render_main_page_html() -> str:
   setInterval(pollData, 1500);
   </script></body></html>"""
 
+class IngressHTTPServer(HTTPServer):
+  def verify_request(self, request, client_address):
+    return client_address[0] == "172.30.32.2"
+
 class BridgeWebHandler(BaseHTTPRequestHandler):
   def log_message(self, format, *args): pass
 
+  def _request_path(self):
+    path = self.path.split("?", 1)[0]
+    ingress_path = self.headers.get("X-Ingress-Path", "").rstrip("/")
+    if ingress_path and (path == ingress_path or path.startswith(ingress_path + "/")):
+      path = path[len(ingress_path):] or "/"
+    return path
+
   def do_GET(self):
-    if self.path == "/api/data":
+    if self._request_path() == "/api/data":
       self.send_response(200)
       self.send_header("Content-type", "application/json; charset=utf-8")
       self.end_headers()
@@ -2155,7 +2166,7 @@ class BridgeWebHandler(BaseHTTPRequestHandler):
     self.wfile.write(render_main_page_html().encode('utf-8'))
 
   def do_POST(self):
-    if self.path == "/save":
+    if self._request_path() == "/save":
       length = int(self.headers.get('Content-Length', 0))
       body = self.rfile.read(length).decode('utf-8')
       params = parse_qs(body)
@@ -2181,7 +2192,7 @@ class BridgeWebHandler(BaseHTTPRequestHandler):
         except Exception as e:
           log_event("WEB", f"Config save error: {e}")
     self.send_response(303)
-    self.send_header("Location", "/")
+    self.send_header("Location", "./")
     self.end_headers()
 
 def reconnect_mqtt():
@@ -2259,7 +2270,13 @@ def main():
   signal.signal(signal.SIGTERM, handle_exit)
   signal.signal(signal.SIGINT, handle_exit)
 
-  web = HTTPServer(('0.0.0.0', int(config.get("web_port", 8080))), BridgeWebHandler)
+  web_port = int(config.get("web_port", 8080))
+  web = HTTPServer(('0.0.0.0', web_port), BridgeWebHandler)
+  ingress_port = int(os.environ.get("INGRESS_PORT", "0") or 0)
+  if ingress_port > 0 and ingress_port != web_port:
+    ingress = IngressHTTPServer(('0.0.0.0', ingress_port), BridgeWebHandler)
+    threading.Thread(target=ingress.serve_forever, daemon=True).start()
+    log_event("WEB", f"Home Assistant Ingress listening on port {ingress_port}")
   web.serve_forever()
 
 if __name__ == "__main__":

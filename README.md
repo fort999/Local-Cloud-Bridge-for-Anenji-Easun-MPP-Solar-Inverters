@@ -170,6 +170,11 @@ This repository can be added to the Home Assistant add-on store as a repository.
 Install **Solar MQTT Bridge**, then open its Web UI at `http://<home-assistant-ip>:8080`.
 Configure the MQTT broker and inverter devices in the Web UI.
 
+Starting with version 1.0.3, the app can also be opened through Home Assistant
+Ingress. On the app page, enable **Show in sidebar** to add the Solar Bridge
+panel to the Home Assistant sidebar. The direct Web UI on port `8080` remains
+available.
+
 The add-on uses host networking so inverter dongles can connect to TCP port
 `18899`. The bridge configuration, event log, and energy counters are stored
 persistently under `/data`.
