@@ -167,8 +167,10 @@ In a dual-inverter setup sharing a 48V battery bank, the secondary (`island`) in
 ### Home Assistant add-on
 
 This repository can be added to the Home Assistant add-on store as a repository.
-Install **Solar MQTT Bridge**, then open its Web UI at `http://<home-assistant-ip>:8080`.
-Configure the MQTT broker and inverter devices in the Web UI.
+Install **Solar MQTT Bridge** and configure it in the add-on's **Configuration** tab.
+The web UI at `http://<home-assistant-ip>:8080` is for monitoring. Configuration
+values saved previously in `/data/bridge_config.json` are retained; configured
+add-on options override their matching values after the add-on restarts.
 
 Starting with version 1.0.3, the app can also be opened through Home Assistant
 Ingress. On the app page, enable **Show in sidebar** to add the Solar Bridge
@@ -229,7 +231,9 @@ systemctl enable --now inverter-bridge
 On first start, the script generates `/root/bridge_config.json` and starts the Web UI at:
 **`http://<bridge-ip>:8080`** (or **`http://<bridge-ip>:8080/?kiosk=1`** for fullscreen Kiosk mode).
 
-You can edit `/root/bridge_config.json` directly from the Web UI form at the bottom of the page (saving automatically reconnects MQTT and hot-reloads device parameters):
+For the Home Assistant add-on, use the add-on **Configuration** tab. To override
+the device list, enter a JSON array in `devices_json`; the example below shows
+the supported device object fields. Changes apply after restarting the add-on.
 
 ```
 {

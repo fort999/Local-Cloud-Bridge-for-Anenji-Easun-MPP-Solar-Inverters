@@ -2,7 +2,6 @@ import socket, threading, struct, time, json, os, signal, sys, math
 from datetime import datetime
 from collections import deque
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import parse_qs
 import paho.mqtt.client as mqtt
 
 try:
@@ -15,7 +14,7 @@ DATA_DIR = os.environ.get("BRIDGE_DATA_DIR", "/data")
 os.makedirs(DATA_DIR, exist_ok=True)
 CONFIG_FILE = os.path.join(DATA_DIR, "bridge_config.json")
 EVENT_LOG_FILE = os.path.join(DATA_DIR, "bridge_events.log")
-PASSWORD_MASK = "********"
+ADDON_OPTIONS_FILE = os.path.join(DATA_DIR, "options.json")
 
 event_history = deque(maxlen=60)
 event_lock = threading.Lock()
@@ -123,11 +122,48 @@ def _migrate_pv_offset_into_energy_file(energy_path: str, offset_kwh: float):
   except Exception as e:
     log_event("SYSTEM", f"Failed writing migrated offset to {energy_path}: {e}")
 
+def _apply_addon_options(cfg):
+  if not os.path.exists(ADDON_OPTIONS_FILE):
+    return
+  try:
+    with open(ADDON_OPTIONS_FILE, "r") as f:
+      options = json.load(f)
+    if not isinstance(options, dict):
+      return
+
+    for key in (
+      "mqtt_host", "mqtt_port", "mqtt_user", "mqtt_pass", "web_port",
+      "max_battery_charge_amps", "max_battery_discharge_amps"
+    ):
+      if key in options:
+        cfg[key] = options[key]
+
+    indicators = cfg.setdefault("indicators", {})
+    if not isinstance(indicators, dict):
+      indicators = cfg["indicators"] = {}
+    for key in ("show_grid_bar", "show_solar_bar", "show_battery_bar", "show_load_bar"):
+      if key in options:
+        indicators[key] = options[key]
+
+    raw_devices = options.get("devices_json")
+    if isinstance(raw_devices, str) and raw_devices.strip():
+      try:
+        devices = json.loads(raw_devices)
+        if isinstance(devices, list) and all(isinstance(device, dict) for device in devices):
+          cfg["devices"] = devices
+        else:
+          log_event("SYSTEM", "Ignoring devices_json: expected a JSON array of device objects")
+      except Exception as e:
+        log_event("SYSTEM", f"Ignoring invalid devices_json: {e}")
+  except Exception as e:
+    log_event("SYSTEM", f"Add-on options load error: {e}")
+
 def load_config():
   if os.path.exists(CONFIG_FILE):
     try:
       with open(CONFIG_FILE, "r") as f:
         cfg = json.load(f)
+      _apply_addon_options(cfg)
       legacy_hv = float(cfg.pop("high_volt_red_threshold", 450.0))
       legacy_ba = float(cfg.pop("max_battery_amps", 120.0))
       cfg.setdefault("max_battery_charge_amps", legacy_ba)
@@ -165,8 +201,10 @@ def load_config():
       return cfg
     except Exception as e:
       log_event("SYSTEM", f"Config load error: {e}")
-  save_config(DEFAULT_CONFIG)
-  return json.loads(json.dumps(DEFAULT_CONFIG))
+  cfg = json.loads(json.dumps(DEFAULT_CONFIG))
+  _apply_addon_options(cfg)
+  save_config(cfg)
+  return cfg
 
 def save_config(cfg):
   with open(CONFIG_FILE + ".tmp", "w") as f:
@@ -1113,11 +1151,6 @@ def render_device_card_html(d_id: str, dev: BaseInverterDevice) -> str:
     <div class='ent-grid'>{"".join(cells)}</div>
   </div>"""
 
-def get_masked_config_json() -> str:
-  ui_cfg = json.loads(json.dumps(config))
-  if ui_cfg.get("mqtt_pass"): ui_cfg["mqtt_pass"] = PASSWORD_MASK
-  return json.dumps(ui_cfg, indent=2)
-
 def _svg_dc_cutout(x: float, y: float) -> str:
   bg = "#082268"
   return f'<rect x="{x:.1f}" y="{y:.1f}" width="3.6" height="2.2" rx="0.8" fill="{bg}"/><rect x="{x+5.4:.1f}" y="{y:.1f}" width="3.6" height="2.2" rx="0.8" fill="{bg}"/><rect x="{x+10.8:.1f}" y="{y:.1f}" width="3.6" height="2.2" rx="0.8" fill="{bg}"/><rect x="{x:.1f}" y="{y+4.2:.1f}" width="14.4" height="2.2" rx="0.8" fill="{bg}"/>'
@@ -1651,14 +1684,6 @@ def render_main_page_html() -> str:
     <h3 style='margin-top:0;font-size:15px;'>📋 Recent Disconnects, Writes & Events Log ({EVENT_LOG_FILE})</h3>
     <pre id="event_log_pre" style='background:#0d0d0d;color:#ffb74d;padding:10px;border-radius:6px;max-height:200px;overflow-y:auto;font-size:12px;margin:0;'>Loading...</pre>
   </div>
-  <div class="non-kiosk">
-    <h3>Bridge Configuration ({CONFIG_FILE})</h3>
-    <form method="POST" action="save">
-      <textarea name="cfg" rows="28">{get_masked_config_json()}</textarea><br><br>
-      <button type="submit">Save Configuration & Reconnect MQTT</button>
-    </form>
-  </div>
-
   <script>
   const DPI_KEY = 'solar_lcd_dpi_v40';
   function applyLcdDpi(cfg) {{
@@ -2164,36 +2189,6 @@ class BridgeWebHandler(BaseHTTPRequestHandler):
     self.send_header("Content-type", "text/html; charset=utf-8")
     self.end_headers()
     self.wfile.write(render_main_page_html().encode('utf-8'))
-
-  def do_POST(self):
-    if self._request_path() == "/save":
-      length = int(self.headers.get('Content-Length', 0))
-      body = self.rfile.read(length).decode('utf-8')
-      params = parse_qs(body)
-      if "cfg" in params:
-        try:
-          new_cfg = json.loads(params["cfg"][0])
-          global config
-          if new_cfg.get("mqtt_pass") == PASSWORD_MASK:
-            new_cfg["mqtt_pass"] = config.get("mqtt_pass", "")
-          mqtt_changed = (
-            new_cfg.get("mqtt_host") != config.get("mqtt_host") or
-            int(new_cfg.get("mqtt_port", 1883)) != int(config.get("mqtt_port", 1883)) or
-            new_cfg.get("mqtt_user", "") != config.get("mqtt_user", "") or
-            new_cfg.get("mqtt_pass", "") != config.get("mqtt_pass", "")
-          )
-          save_config(new_cfg)
-          config = new_cfg
-          for d_cfg in config.get("devices", []):
-            if d_cfg.get("id") in devices_map:
-              devices_map[d_cfg["id"]].cfg = d_cfg
-          if mqtt_changed or not mqtt_status["connected"]:
-            reconnect_mqtt()
-        except Exception as e:
-          log_event("WEB", f"Config save error: {e}")
-    self.send_response(303)
-    self.send_header("Location", "./")
-    self.end_headers()
 
 def reconnect_mqtt():
   global mqtt_client

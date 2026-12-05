@@ -1,6 +1,6 @@
 {
   "name": "Solar MQTT Bridge",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "slug": "solar_mqtt_bridge",
   "description": "Local MQTT bridge and Web LCD for Anenji, Easun, MPP Solar, Sumry and PowMr inverters",
   "url": "https://github.com/fort999/Local-Cloud-Bridge-for-Anenji-Easun-MPP-Solar-Inverters",
@@ -16,5 +16,18 @@
   "devices": ["/dev/ttyUSB0"],
   "map": ["data:rw"],
   "options": {},
-  "schema": {}
+  "schema": {
+    "mqtt_host": "str?",
+    "mqtt_port": "port?",
+    "mqtt_user": "str?",
+    "mqtt_pass": "password?",
+    "web_port": "port?",
+    "max_battery_charge_amps": "float?",
+    "max_battery_discharge_amps": "float?",
+    "show_grid_bar": "bool?",
+    "show_solar_bar": "bool?",
+    "show_battery_bar": "bool?",
+    "show_load_bar": "bool?",
+    "devices_json": "str?"
+  }
 }

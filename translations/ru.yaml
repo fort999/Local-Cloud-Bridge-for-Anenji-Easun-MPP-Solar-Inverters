@@ -1,0 +1,33 @@
+configuration:
+  mqtt_host:
+    name: "Адрес MQTT-брокера"
+    description: "IP-адрес или имя хоста MQTT-брокера."
+  mqtt_port:
+    name: "Порт MQTT"
+    description: "Порт MQTT-брокера, обычно 1883."
+  mqtt_user:
+    name: "Пользователь MQTT"
+    description: "Оставьте пустым, если брокер не требует авторизацию."
+  mqtt_pass:
+    name: "Пароль MQTT"
+    description: "Пароль пользователя MQTT."
+  web_port:
+    name: "Порт веб-интерфейса"
+    description: "Порт прямого доступа к веб-панели; значение по умолчанию 8080."
+  max_battery_charge_amps:
+    name: "Максимальный ток заряда батареи"
+    description: "Верхний предел шкалы тока заряда на панели."
+  max_battery_discharge_amps:
+    name: "Максимальный ток разряда батареи"
+    description: "Верхний предел шкалы тока разряда на панели."
+  show_grid_bar:
+    name: "Показывать шкалу сети"
+  show_solar_bar:
+    name: "Показывать шкалу солнечной генерации"
+  show_battery_bar:
+    name: "Показывать шкалу батареи"
+  show_load_bar:
+    name: "Показывать шкалу нагрузки"
+  devices_json:
+    name: "Список инверторов (JSON)"
+    description: "Необязательный JSON-массив объектов устройств. Пустое поле сохраняет текущий список инверторов."
