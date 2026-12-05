@@ -1159,7 +1159,7 @@ def render_device_card_html(d_id: str, dev: BaseInverterDevice) -> str:
     else:
       val_col = "#e0f7fa"
     cells.append(
-      f"<div class='ent-cell'><span class='ent-lbl'>{label} <small>({key})</small></span>"
+      f"<div class='ent-cell'><span class='ent-lbl'><span data-i18n='metric_{key}'>{label}</span> <small>({key})</small></span>"
       f"<span class='ent-val' style='color:{val_col};'>{v_str}</span></div>"
     )
   return f"""
@@ -1547,7 +1547,8 @@ def render_main_page_html() -> str:
   body.kiosk-mode .lcd-screen{{flex:1 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;padding:6px 10px !important;box-sizing:border-box !important;}}
   body.kiosk-mode .lcd-svg{{flex:1 !important;min-height:0 !important;width:100% !important;height:100% !important;}}
   body.kiosk-mode .lcd-leds-bar{{padding-top:4px !important;flex-shrink:0 !important;}}
-  .lcd-bezel{{background:#1b1b1b;border:4px solid #3a3a3a;border-radius:14px;padding:12px;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,0.65);}}
+  .lcd-bezel{{position:relative;background:#1b1b1b;border:4px solid #3a3a3a;border-radius:14px;padding:12px;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,0.65);}}
+  .lang-toggle{{position:absolute;top:3px;right:5px;z-index:5;}}
   .lcd-screen{{--dpi-txt:1;--dpi-ico:1;--dpi-box:1;--dpi-lin:1;background:linear-gradient(180deg, #0a2578 0%, #103ca8 50%, #0b2982 100%);border:3px solid #7799cc;border-radius:8px;padding:8px 10px;box-shadow:inset 0 0 28px rgba(0,180,255,0.35);color:#fff;font-family:'Courier New',monospace;}}
   .lcd-topbar{{display:flex;justify-content:space-around;align-items:baseline;flex-wrap:nowrap;white-space:nowrap;border-bottom:1.5px solid rgba(160,216,255,0.35);padding-bottom:6px;margin-bottom:4px;gap:8px;overflow:hidden;}}
   .lcd-tag{{font-size:calc(10.5px * var(--dpi-txt,1));color:#99d5ff;font-weight:bold;letter-spacing:0.4px;}}
@@ -1592,13 +1593,14 @@ def render_main_page_html() -> str:
   </div>
 
   <div class="lcd-bezel" ondblclick="if(document.body.classList.contains('kiosk-mode')) toggleKioskMode();">
+    <button id="lang_toggle_btn" class="kiosk-btn lang-toggle" type="button" onclick="togglePanelLanguage()" aria-label="Change panel language">RU</button>
     <div id="lcd_screen_box" class="lcd-screen">
       <div class="lcd-topbar">
-        <div><span class="lcd-tag">TOTAL PV</span> <span id="top_pv" class="lcd-big">0</span><span class="lcd-unit">W</span></div>
-        <div><span class="lcd-tag">BATT</span> <span id="top_batt_sign" class="lcd-big" style="margin-right:0;"></span><span id="top_batt_w" class="lcd-big" style="margin-left:0;">0</span><span class="lcd-unit">W</span></div>
-        <div><span class="lcd-tag">TOTAL LOAD</span> <span id="top_load" class="lcd-big">0</span><span class="lcd-unit">W</span></div>
-        <div><span class="lcd-tag">AC CAPACITY</span> <span id="top_cap" class="lcd-big">0</span><span class="lcd-unit">kW</span></div>
-        <div><span id="top_temp_lbl" class="lcd-tag">TEMP</span> <span id="top_temps" class="lcd-big">0°C</span></div>
+        <div><span class="lcd-tag" data-i18n="top_pv_label">TOTAL PV</span> <span id="top_pv" class="lcd-big">0</span><span class="lcd-unit">W</span></div>
+        <div><span class="lcd-tag" data-i18n="top_batt_label">BATT</span> <span id="top_batt_sign" class="lcd-big" style="margin-right:0;"></span><span id="top_batt_w" class="lcd-big" style="margin-left:0;">0</span><span class="lcd-unit">W</span></div>
+        <div><span class="lcd-tag" data-i18n="top_load_label">TOTAL LOAD</span> <span id="top_load" class="lcd-big">0</span><span class="lcd-unit">W</span></div>
+        <div><span class="lcd-tag" data-i18n="top_capacity_label">AC CAPACITY</span> <span id="top_cap" class="lcd-big">0</span><span class="lcd-unit">kW</span></div>
+        <div><span id="top_temp_lbl" class="lcd-tag" data-i18n="top_temp_label">TEMP</span> <span id="top_temps" class="lcd-big">0°C</span></div>
       </div>
 
       <svg id="lcd_svg" viewBox="0 0 960 264" preserveAspectRatio="xMidYMid meet" class="lcd-svg">
@@ -1759,6 +1761,49 @@ def render_main_page_html() -> str:
   function setText(id, val) {{
     const el = document.getElementById(id);
     if (el && el.textContent !== String(val)) el.textContent = String(val);
+  }}
+  const PANEL_TRANSLATIONS = {{
+    en: {{
+      top_pv_label: 'TOTAL PV', top_batt_label: 'BATT', top_load_label: 'TOTAL LOAD', top_capacity_label: 'AC CAPACITY', top_temp_label: 'TEMP',
+      metric_device_status_msg: 'Status', metric_charging_status: 'Charging Status', metric_fault_msg: 'Fault Message', metric_warning_msg: 'Warning Message',
+      metric_grid_volt: 'Grid Voltage', metric_grid_freq: 'Grid Frequency', metric_grid_power_watt: 'Grid Input Power', metric_grid_current: 'Grid Current', metric_ac_charging_watt: 'AC Charging Power',
+      metric_ac_out_volt: 'Output Voltage', metric_ac_out_freq: 'Output Frequency', metric_ac_out_amp: 'Output Current', metric_ac_load_real_watt: 'House Load Power', metric_ac_load_va: 'House Load Apparent', metric_ac_load_pct: 'Inverter Load %',
+      metric_bus_volt: 'DC Bus Voltage', metric_batt_volt: 'Battery Voltage', metric_batt_soc: 'Battery SOC', metric_batt_current: 'Battery Current', metric_batt_power_watt: 'Battery Power Flow',
+      metric_pv_input_volt: 'PV Input Voltage', metric_pv_current: 'PV Current', metric_pv_input_watt: 'PV Input Power', metric_pv_charging_watt: 'PV Charging Power', metric_temp_inv: 'Inverter Temp', metric_temp_dc: 'DC-DC Temp',
+      metric_output_mode_str: 'Output Priority', metric_charger_priority_str: 'Charger Priority', metric_grid_charging: 'Grid Charging Switch', metric_ac_input_range_str: 'AC Input Range', metric_battery_type_str: 'Battery Type', metric_rated_out_volt_str: 'Rated Output Volt',
+      metric_buzzer_mode_str: 'Buzzer Mode', metric_buzzer_alarm: 'Buzzer Alarm', metric_overload_bypass: 'Overload Bypass', metric_backlight_status: 'LCD Backlight', metric_return_to_default: 'Return Default Screen',
+      metric_bulk_charge_volt: 'Bulk Charge Volt', metric_float_charge_volt: 'Float Charge Volt', metric_back_to_grid_volt: 'Back to Grid Volt', metric_back_to_batt_volt: 'Back to Batt Volt', metric_low_dc_cutoff_volt: 'Low DC Cut-off Volt', metric_max_total_amps: 'Max Total Charge', metric_max_ac_amps: 'Max AC Charge', metric_soc_back_to_grid: 'Back to Grid SOC', metric_soc_back_to_batt: 'Back to Batt SOC', metric_soc_cutoff: 'Cut-off SOC',
+      metric_total_pv_energy_kwh: 'Total Solar Energy', metric_total_grid_input_kwh: 'Total Grid Import', metric_total_load_kwh: 'Total House Load', metric_total_battery_charge_kwh: 'Total Batt Charge', metric_total_battery_discharge_kwh: 'Total Batt Discharge'
+    }},
+    ru: {{
+      top_pv_label: 'ВСЕГО PV', top_batt_label: 'АКБ', top_load_label: 'ОБЩАЯ НАГРУЗКА', top_capacity_label: 'МОЩНОСТЬ AC', top_temp_label: 'ТЕМП.',
+      metric_device_status_msg: 'Статус', metric_charging_status: 'Состояние зарядки', metric_fault_msg: 'Сообщение об ошибке', metric_warning_msg: 'Предупреждение',
+      metric_grid_volt: 'Напряжение сети', metric_grid_freq: 'Частота сети', metric_grid_power_watt: 'Мощность сети', metric_grid_current: 'Ток сети', metric_ac_charging_watt: 'Мощность зарядки AC',
+      metric_ac_out_volt: 'Выходное напряжение', metric_ac_out_freq: 'Частота выхода', metric_ac_out_amp: 'Выходной ток', metric_ac_load_real_watt: 'Мощность нагрузки', metric_ac_load_va: 'Полная мощность нагрузки', metric_ac_load_pct: 'Нагрузка инвертора %',
+      metric_bus_volt: 'Напряжение DC-шины', metric_batt_volt: 'Напряжение АКБ', metric_batt_soc: 'Заряд АКБ', metric_batt_current: 'Ток АКБ', metric_batt_power_watt: 'Поток мощности АКБ',
+      metric_pv_input_volt: 'Напряжение PV', metric_pv_current: 'Ток PV', metric_pv_input_watt: 'Мощность PV', metric_pv_charging_watt: 'Мощность заряда от PV', metric_temp_inv: 'Температура инвертора', metric_temp_dc: 'Температура DC-DC',
+      metric_output_mode_str: 'Приоритет выхода', metric_charger_priority_str: 'Приоритет зарядки', metric_grid_charging: 'Заряд от сети', metric_ac_input_range_str: 'Диапазон входа AC', metric_battery_type_str: 'Тип АКБ', metric_rated_out_volt_str: 'Номинальное выходное напряжение',
+      metric_buzzer_mode_str: 'Режим зуммера', metric_buzzer_alarm: 'Звуковая сигнализация', metric_overload_bypass: 'Обход при перегрузке', metric_backlight_status: 'Подсветка дисплея', metric_return_to_default: 'Возврат к экрану по умолчанию',
+      metric_bulk_charge_volt: 'Напряжение основного заряда', metric_float_charge_volt: 'Напряжение поддерживающего заряда', metric_back_to_grid_volt: 'Порог перехода на сеть', metric_back_to_batt_volt: 'Порог возврата к АКБ', metric_low_dc_cutoff_volt: 'Порог отключения по DC', metric_max_total_amps: 'Макс. общий ток заряда', metric_max_ac_amps: 'Макс. ток заряда от AC', metric_soc_back_to_grid: 'Переход на сеть по SOC', metric_soc_back_to_batt: 'Возврат к АКБ по SOC', metric_soc_cutoff: 'SOC отключения',
+      metric_total_pv_energy_kwh: 'Выработка солнечной энергии', metric_total_grid_input_kwh: 'Импорт из сети', metric_total_load_kwh: 'Энергия нагрузки', metric_total_battery_charge_kwh: 'Заряд АКБ, всего', metric_total_battery_discharge_kwh: 'Разряд АКБ, всего'
+    }}
+  }};
+  let panelLanguage = 'en';
+  try {{ panelLanguage = localStorage.getItem('solar_bridge_language_v1') === 'ru' ? 'ru' : 'en'; }} catch (e) {{}}
+  function applyPanelLanguage(root = document) {{
+    const dict = PANEL_TRANSLATIONS[panelLanguage];
+    root.querySelectorAll('[data-i18n]').forEach((el) => {{
+      const translated = dict[el.dataset.i18n];
+      if (translated) el.textContent = translated;
+    }});
+    document.documentElement.lang = panelLanguage;
+    const button = document.getElementById('lang_toggle_btn');
+    if (button) button.textContent = panelLanguage === 'ru' ? 'EN' : 'RU';
+  }}
+  function togglePanelLanguage() {{
+    panelLanguage = panelLanguage === 'en' ? 'ru' : 'en';
+    try {{ localStorage.setItem('solar_bridge_language_v1', panelLanguage); }} catch (e) {{}}
+    applyPanelLanguage();
   }}
   function setBoxActive(id, isActive) {{
     const el = document.getElementById(id);
@@ -1992,7 +2037,7 @@ def render_main_page_html() -> str:
       setText('top_batt_w', d.top.batt_w);
       setText('top_load', d.top.tot_load_w);
       setText('top_cap', d.top.cap_kw);
-      setText('top_temp_lbl', d.top.temp_lbl);
+      setText('top_temp_lbl', PANEL_TRANSLATIONS[panelLanguage].top_temp_label);
       setText('top_temps', d.top.temps_str);
 
       const gTower = document.getElementById('icon_grid_tower');
@@ -2172,9 +2217,11 @@ def render_main_page_html() -> str:
 
       const dc = document.getElementById('device_cards');
       if (dc.innerHTML !== d.cards_html) dc.innerHTML = d.cards_html;
+      applyPanelLanguage(dc);
     }} catch (e) {{}}
   }}
 
+  applyPanelLanguage();
   pollData();
   setInterval(pollData, 1500);
   </script></body></html>"""
