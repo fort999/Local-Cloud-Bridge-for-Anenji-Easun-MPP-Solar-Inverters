@@ -60,22 +60,6 @@ DEFAULT_CONFIG = {
       "max_bus_volt": 450.0,
       "poll_interval": 1.5,
       "energy_file": os.path.join(DATA_DIR, "inverter_energy.json")
-    },
-    {
-      "id": "easun_1",
-      "name": "Easun Inverter (Voltronic PI30)",
-      "short_name": "Easun",
-      "role": "island",
-      "type": "easun_serial",
-      "serial_port": "/dev/easun-rs485",
-      "baud_rate": 2400,
-      "rated_va": 5500,
-      "rated_watt": 5500,
-      "installed_pv_watt": 5500,
-      "max_pv_volt": 450.0,
-      "max_bus_volt": 450.0,
-      "poll_interval": 1.5,
-      "energy_file": os.path.join(DATA_DIR, "easun_energy.json")
     }
   ]
 }
@@ -216,9 +200,6 @@ def load_config():
         cfg["indicators"].pop("solar_bar_style", None)
         for k, v in ind_def.items():
           cfg["indicators"].setdefault(k, v)
-      existing_ids = [d.get("id") for d in cfg.get("devices", [])]
-      if "easun_1" not in existing_ids:
-        cfg.setdefault("devices", []).append(json.loads(json.dumps(DEFAULT_CONFIG["devices"][1])))
       for idx, d in enumerate(cfg.get("devices", [])):
         is_main = (idx == 0 or d.get("type") == "anenji_tcp")
         d.setdefault("role", "main" if is_main else "island")

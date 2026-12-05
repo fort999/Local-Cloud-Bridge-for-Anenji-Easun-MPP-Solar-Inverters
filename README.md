@@ -175,6 +175,8 @@ Connection, MQTT and command messages are available in the add-on's **Logs**
 page in Home Assistant.
 On the first startup after this update, saved settings are also imported into
 the add-on options so they appear in the Configuration tab.
+The secondary inverter panel is shown only when a secondary device is present
+in the configured device list; no Easun device is added automatically.
 
 Starting with version 1.0.3, the app can also be opened through Home Assistant
 Ingress. On the app page, enable **Show in sidebar** to add the Solar Bridge

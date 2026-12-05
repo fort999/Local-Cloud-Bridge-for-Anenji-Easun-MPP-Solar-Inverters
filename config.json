@@ -1,6 +1,6 @@
 {
   "name": "Solar MQTT Bridge",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "slug": "solar_mqtt_bridge",
   "description": "Local MQTT bridge and Web LCD for Anenji, Easun, MPP Solar, Sumry and PowMr inverters",
   "url": "https://github.com/fort999/Local-Cloud-Bridge-for-Anenji-Easun-MPP-Solar-Inverters",
