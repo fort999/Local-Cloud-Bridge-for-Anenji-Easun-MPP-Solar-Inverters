@@ -164,6 +164,21 @@ In a dual-inverter setup sharing a 48V battery bank, the secondary (`island`) in
 
 ## 🛠️ Software Installation
 
+### Home Assistant add-on
+
+This repository can be added to the Home Assistant add-on store as a repository.
+Install **Solar MQTT Bridge**, then open its Web UI at `http://<home-assistant-ip>:8080`.
+Configure the MQTT broker and inverter devices in the Web UI.
+
+The add-on uses host networking so inverter dongles can connect to TCP port
+`18899`. The bridge configuration, event log, and energy counters are stored
+persistently under `/data`.
+
+For Easun USB/serial communication, the add-on exposes `/dev/ttyUSB0` by default.
+If your inverter appears at a different path, change the `devices` entry in
+`config.json` and set the same path in the bridge Web UI. With host networking,
+the Web UI is available directly on port `8080`.
+
 ### 1. Install Python Dependencies
 
 ```

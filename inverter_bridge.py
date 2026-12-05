@@ -11,8 +11,10 @@ except ImportError:
   serial = None
 
 BRIDGE_VERSION = "42.0.0"
-CONFIG_FILE = "/root/bridge_config.json"
-EVENT_LOG_FILE = "/root/bridge_events.log"
+DATA_DIR = os.environ.get("BRIDGE_DATA_DIR", "/data")
+os.makedirs(DATA_DIR, exist_ok=True)
+CONFIG_FILE = os.path.join(DATA_DIR, "bridge_config.json")
+EVENT_LOG_FILE = os.path.join(DATA_DIR, "bridge_events.log")
 PASSWORD_MASK = "********"
 
 event_history = deque(maxlen=60)
@@ -71,7 +73,7 @@ DEFAULT_CONFIG = {
       "max_pv_volt": 450.0,
       "max_bus_volt": 450.0,
       "poll_interval": 1.5,
-      "energy_file": "/root/inverter_energy.json"
+      "energy_file": os.path.join(DATA_DIR, "inverter_energy.json")
     },
     {
       "id": "easun_1",
@@ -87,7 +89,7 @@ DEFAULT_CONFIG = {
       "max_pv_volt": 450.0,
       "max_bus_volt": 450.0,
       "poll_interval": 1.5,
-      "energy_file": "/root/easun_energy.json"
+      "energy_file": os.path.join(DATA_DIR, "easun_energy.json")
     }
   ]
 }
