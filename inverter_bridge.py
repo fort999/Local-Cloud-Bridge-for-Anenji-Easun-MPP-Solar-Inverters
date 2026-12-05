@@ -1547,8 +1547,7 @@ def render_main_page_html() -> str:
   body.kiosk-mode .lcd-screen{{flex:1 !important;min-height:0 !important;display:flex !important;flex-direction:column !important;padding:6px 10px !important;box-sizing:border-box !important;}}
   body.kiosk-mode .lcd-svg{{flex:1 !important;min-height:0 !important;width:100% !important;height:100% !important;}}
   body.kiosk-mode .lcd-leds-bar{{padding-top:4px !important;flex-shrink:0 !important;}}
-  .lcd-bezel{{position:relative;background:#1b1b1b;border:4px solid #3a3a3a;border-radius:14px;padding:12px;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,0.65);}}
-  .lang-toggle{{position:absolute;top:3px;right:5px;z-index:5;}}
+  .lcd-bezel{{background:#1b1b1b;border:4px solid #3a3a3a;border-radius:14px;padding:12px;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,0.65);}}
   .lcd-screen{{--dpi-txt:1;--dpi-ico:1;--dpi-box:1;--dpi-lin:1;background:linear-gradient(180deg, #0a2578 0%, #103ca8 50%, #0b2982 100%);border:3px solid #7799cc;border-radius:8px;padding:8px 10px;box-shadow:inset 0 0 28px rgba(0,180,255,0.35);color:#fff;font-family:'Courier New',monospace;}}
   .lcd-topbar{{display:flex;justify-content:space-around;align-items:baseline;flex-wrap:nowrap;white-space:nowrap;border-bottom:1.5px solid rgba(160,216,255,0.35);padding-bottom:6px;margin-bottom:4px;gap:8px;overflow:hidden;}}
   .lcd-tag{{font-size:calc(10.5px * var(--dpi-txt,1));color:#99d5ff;font-weight:bold;letter-spacing:0.4px;}}
@@ -1587,13 +1586,8 @@ def render_main_page_html() -> str:
   </style>
   </head>
   <body>
-  <h2 class="non-kiosk" style="margin-top:0;">⚡ Local Solar MQTT Bridge <span style='font-size:14px;color:#888;'>v{BRIDGE_VERSION}</span></h2>
-  <div id="mqtt_banner" class="non-kiosk" style="background:#18222c;padding:10px 15px;border-radius:8px;margin-bottom:15px;border:1px solid #4caf50;">
-    <b id="mqtt_title">📡 MQTT Broker:</b> <span id="mqtt_msg" style="font-weight:bold;">Connecting...</span>
-  </div>
 
   <div class="lcd-bezel" ondblclick="if(document.body.classList.contains('kiosk-mode')) toggleKioskMode();">
-    <button id="lang_toggle_btn" class="kiosk-btn lang-toggle" type="button" onclick="togglePanelLanguage()" aria-label="Change panel language">RU</button>
     <div id="lcd_screen_box" class="lcd-screen">
       <div class="lcd-topbar">
         <div><span class="lcd-tag" data-i18n="top_pv_label">TOTAL PV</span> <span id="top_pv" class="lcd-big">0</span><span class="lcd-unit">W</span></div>
@@ -1694,9 +1688,11 @@ def render_main_page_html() -> str:
         <span id="led_m_flt" class="led-dot"></span> FAULT
       </div>
       {island_leds_html}
-      <div style="display:flex;gap:6px;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
         <button class="kiosk-btn" onclick="toggleDpiPanel()">⚙ DPI</button>
         <button id="kiosk_toggle_btn" class="kiosk-btn" onclick="toggleKioskMode()">⛶ SCREEN ONLY</button>
+        <button id="lang_toggle_btn" class="kiosk-btn" type="button" onclick="togglePanelLanguage()" aria-label="Change panel language">RU</button>
+        <span style="white-space:nowrap;color:#90a4ae;font-size:11px;">MQTT: <span id="mqtt_msg" style="font-weight:bold;">Connecting...</span></span>
       </div>
     </div>
   </div>
@@ -2024,10 +2020,7 @@ def render_main_page_html() -> str:
       const d = await r.json();
       const ind = d.indicators || {{}};
 
-      const mb = document.getElementById('mqtt_banner');
       const mcol = d.mqtt.connected ? '#4caf50' : '#f44336';
-      mb.style.borderColor = mcol;
-      setText('mqtt_title', `📡 MQTT Broker (${{d.mqtt.host}}, ${{d.mqtt.user}}):`);
       const mm = document.getElementById('mqtt_msg');
       mm.style.color = mcol;
       setText('mqtt_msg', d.mqtt.msg);
