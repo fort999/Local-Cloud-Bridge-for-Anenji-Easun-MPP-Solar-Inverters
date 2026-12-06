@@ -1440,6 +1440,14 @@ def build_api_data() -> dict:
       "batt_w": abs(batt_w), "batt_sign": batt_sign_top, "tot_load_w": a_load_w + tot_island_load_w,
       "cap_kw": avail_cap_kw
     },
+    "mobile": {
+      "name": main_dev.cfg.get("name", "Solar inverter") if main_dev else "Solar inverter",
+      "online": a_on, "pv_w": a_pv_w + tot_island_pv_w, "grid_w": a_grid_w,
+      "batt_w": abs(batt_w), "load_w": a_load_w + tot_island_load_w,
+      "soc": f"{a_soc}%" if show_soc_num else "--",
+      "output_hz": f"{a_out_f:.1f}" if a_on else "--",
+      "output_va": a_load_va, "status": a_mode if a_on else "OFFLINE"
+    },
     "main": {
       "short_name": main_dev.short_name if main_dev else "Main", "online": a_on, "is_gen": is_gen_mode,
       "grid_active": grid_active, "grid_pct": a_grid_pct,
@@ -1586,29 +1594,87 @@ def render_main_page_html() -> str:
   .ent-lbl small{{color:#607d8b;font-size:9.5px;}}
   .ent-val{{font-size:13px;font-weight:bold;font-family:monospace;margin-top:1px;}}
   @media (max-width: 600px) {{
-    body{{margin:10px auto;padding:0 10px;}}
-    .lcd-bezel{{padding:8px;margin-bottom:12px;border-width:3px;}}
-    .lcd-screen{{--dpi-txt:1.4;--dpi-ico:1.15;}}
-    .lcd-topbar{{flex-wrap:wrap;justify-content:space-between;white-space:normal;gap:8px 12px;}}
-    .lcd-topbar>div{{flex:1 1 42%;}}
-    .lcd-tag{{font-size:calc(12px * var(--dpi-txt,1));}}
-    .lcd-big{{font-size:calc(19px * var(--dpi-txt,1));}}
-    .lcd-unit{{font-size:calc(13px * var(--dpi-txt,1));}}
-    .kiosk-btn{{padding:7px 10px;font-size:13px;}}
-    .lcd-leds-bar{{flex-wrap:wrap;gap:8px;font-size:13px;}}
-    .ent-grid{{grid-template-columns:1fr;gap:8px;}}
-    .ent-cell{{padding:8px 10px;}}
-    .ent-lbl{{font-size:13px;}}
-    .ent-lbl small{{font-size:11px;}}
-    .ent-val{{font-size:17px;margin-top:3px;}}
-    #device_cards>div{{padding:12px !important;}}
-    #device_cards h3{{font-size:18px !important;}}
-    #device_cards h3+span{{font-size:14px !important;}}
-    #device_cards>div>div:nth-child(2){{font-size:13px !important;line-height:1.45;}}
+    body{{background:#f4f6fb;color:#263238;max-width:none;margin:0;padding:0 16px 88px;font-family:Arial,sans-serif;}}
+    .smart-mobile{{display:block;max-width:600px;margin:0 auto;}}
+    .lcd-bezel,#device_cards{{display:none !important;}}
+    .sm-header{{height:72px;display:flex;align-items:center;justify-content:space-between;}}
+    .sm-device{{display:flex;align-items:center;gap:10px;}}
+    .sm-online-dot{{width:12px;height:12px;border-radius:50%;background:#aab2b8;}}
+    .sm-online-dot.online{{background:#42aa70;}}
+    .sm-device h1{{font-size:21px;margin:0 0 4px;font-weight:600;}}
+    .sm-device span{{font-size:13px;color:#85909a;}}
+    .sm-language{{border:0;background:#e6f4ed;color:#3b9867;border-radius:18px;padding:8px 12px;font-weight:700;}}
+    .sm-energy{{height:350px;position:relative;margin:0 -8px 12px;background:linear-gradient(#e9f8f6,#fff);border-radius:24px;overflow:hidden;}}
+    .sm-house{{position:absolute;width:100%;height:100%;inset:0;}}
+    .sm-flow-label{{position:absolute;z-index:1;min-width:76px;padding:8px 11px;background:rgba(255,255,255,.92);border-radius:18px;box-shadow:0 3px 12px #47706a22;display:flex;flex-direction:column;gap:3px;font-size:13px;}}
+    .sm-flow-label strong{{font-size:12px;color:#6b7981;font-weight:500;}}
+    .sm-grid{{left:4%;top:30%;}} .sm-pv{{right:5%;top:9%;}}
+    .sm-battery{{left:38%;top:53%;}} .sm-load{{right:4%;bottom:14%;}}
+    .sm-metrics{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}}
+    .sm-metric{{min-height:84px;display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:20px;box-shadow:0 4px 16px #2c53600a;}}
+    .sm-icon{{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;font-size:25px;background:#edf8f1;color:#53ad78;}}
+    .sm-sun{{background:#fff5e4;color:#e8ae48;}} .sm-grid-icon{{background:#edf4ff;color:#5485c0;}}
+    .sm-metric strong{{display:block;font-size:16px;color:#27323a;white-space:nowrap;}}
+    .sm-metric small{{display:block;margin-top:5px;font-size:12px;line-height:1.25;color:#9099a0;}}
+    .sm-nav{{position:fixed;z-index:5;left:5%;right:5%;bottom:calc(14px + env(safe-area-inset-bottom));height:66px;background:#fff;border-radius:36px;display:flex;align-items:center;justify-content:space-around;box-shadow:0 6px 24px #26323818;}}
+    .sm-nav a{{width:42px;height:42px;display:grid;place-items:center;text-decoration:none;color:#aab0b5;font-size:25px;border-radius:50%;}}
+    .sm-nav a.active{{color:#4bad72;background:#eef8f1;}}
+  }}
+  @media (min-width: 601px) {{
+    .smart-mobile{{display:none;}}
   }}
   </style>
   </head>
   <body>
+
+  <main id="smart-mobile-dashboard" class="smart-mobile">
+    <header class="sm-header">
+      <div class="sm-device">
+        <span id="sm-online-dot" class="sm-online-dot"></span>
+        <div><h1 id="sm-device-name">{main_dev.cfg.get('name', 'Solar inverter') if main_dev else 'Solar inverter'}</h1>
+        <span id="sm-device-status">Connecting…</span></div>
+      </div>
+      <button class="sm-language" id="sm-language-btn" onclick="togglePanelLanguage()">RU</button>
+    </header>
+
+    <section class="sm-energy" aria-label="Energy flow">
+      <div class="sm-flow-label sm-grid"><span>Сеть</span><strong id="sm-grid">-- W</strong></div>
+      <div class="sm-flow-label sm-pv"><span>СЭС</span><strong id="sm-pv">-- W</strong></div>
+      <div class="sm-flow-label sm-battery"><span>АКБ</span><strong id="sm-battery">-- W</strong></div>
+      <div class="sm-flow-label sm-load"><span>Нагрузка</span><strong id="sm-load">-- W</strong></div>
+      <svg class="sm-house" viewBox="0 0 360 300" role="img" aria-label="Solar-powered home">
+        <path d="M56 133 178 43l127 89v111H56Z" fill="#e9f4f2" stroke="#719d9b" stroke-width="4"/>
+        <path d="m47 133 130-99 139 96-7 11L178 57 54 146Z" fill="#dbe8eb" stroke="#587d85" stroke-width="4"/>
+        <path d="m99 99 76-57 63 42-77 62Z" fill="#263941" stroke="#fff" stroke-width="3"/>
+        <path d="m112 94 72-53m-54 66 72-53m-54 67 72-53M132 74l32 81m22-97 32 80" stroke="#a9c8d0" stroke-width="2"/>
+        <path d="m177 151 72-53 68 45-73 55Z" fill="#263941" stroke="#fff" stroke-width="3"/>
+        <path d="m191 146 67-49m-49 61 67-49m-48 61 66-48m-81-13 36 81m17-119 35 81" stroke="#a9c8d0" stroke-width="2"/>
+        <path d="M178 151v54m0 0-84 47m84-47 83 44" fill="none" stroke="#4aa79b" stroke-width="5"/>
+        <path d="M147 185h30v46h-30zM221 188h27v39h-27z" fill="#f7fbfb" stroke="#78999b" stroke-width="3"/>
+        <rect x="153" y="196" width="18" height="28" rx="3" fill="#d7e3e5"/>
+        <rect x="225" y="193" width="19" height="30" rx="3" fill="#d7e3e5"/>
+        <path d="M71 244 55 263m13-27-22 8m28 3-24-1m27-17-19-10m23 2-8-20M43 235v50m-10-25h20m-18-11 16 22m0-22-16 22" fill="none" stroke="#77949a" stroke-width="2.5"/>
+        <circle cx="178" cy="205" r="13" fill="#fff" stroke="#48a99b" stroke-width="4"/>
+      </svg>
+    </section>
+
+    <section id="smart-mobile-metrics" class="sm-metrics" aria-label="Inverter metrics">
+      <article class="sm-metric"><span class="sm-icon sm-sun">ϟ</span><div><strong id="sm-frequency">-- Hz</strong><small>Output frequency</small></div></article>
+      <article class="sm-metric"><span class="sm-icon sm-batt-icon">↯</span><div><strong id="sm-battery-power">-- W</strong><small>Battery power</small></div></article>
+      <article class="sm-metric"><span class="sm-icon sm-soc-icon">◉</span><div><strong id="sm-soc">-- %</strong><small>Battery percentage</small></div></article>
+      <article class="sm-metric"><span class="sm-icon sm-output-icon">ϟ</span><div><strong id="sm-output">-- VA</strong><small>Output apparent power</small></div></article>
+      <article class="sm-metric"><span class="sm-icon sm-grid-icon">⌁</span><div><strong id="sm-grid-power">-- W</strong><small>Grid power</small></div></article>
+      <article class="sm-metric"><span class="sm-icon sm-output-icon">ϟ</span><div><strong id="sm-load-power">-- W</strong><small>Total output power</small></div></article>
+    </section>
+
+    <nav class="sm-nav" aria-label="Dashboard navigation">
+      <a class="active" href="#smart-mobile-dashboard" aria-label="Device overview">⌂</a>
+      <a href="#smart-mobile-metrics" aria-label="Metrics">▤</a>
+      <a href="#smart-mobile-dashboard" aria-label="Energy flow">◷</a>
+      <a href="#smart-mobile-metrics" aria-label="Power">▣</a>
+      <a href="#smart-mobile-dashboard" aria-label="Home">☼</a>
+    </nav>
+  </main>
 
   <div class="lcd-bezel" ondblclick="if(document.body.classList.contains('kiosk-mode')) toggleKioskMode();">
     <div id="lcd_screen_box" class="lcd-screen">
@@ -2044,6 +2110,22 @@ def render_main_page_html() -> str:
       if (!r.ok) return;
       const d = await r.json();
       const ind = d.indicators || {{}};
+      const mobile = d.mobile || {{}};
+      setText('sm-device-name', mobile.name || 'Solar inverter');
+      setText('sm-device-status', mobile.status || 'OFFLINE');
+      document.getElementById('sm-online-dot')?.classList.toggle('online', !!mobile.online);
+      setText('sm-grid', `${{mobile.grid_w ?? '--'}} W`);
+      setText('sm-pv', `${{mobile.pv_w ?? '--'}} W`);
+      setText('sm-battery', `${{mobile.batt_w ?? '--'}} W`);
+      setText('sm-load', `${{mobile.load_w ?? '--'}} W`);
+      setText('sm-frequency', `${{mobile.output_hz ?? '--'}} Hz`);
+      setText('sm-battery-power', `${{mobile.batt_w ?? '--'}} W`);
+      setText('sm-soc', mobile.soc || '-- %');
+      setText('sm-output', `${{mobile.output_va ?? '--'}} VA`);
+      setText('sm-grid-power', `${{mobile.grid_w ?? '--'}} W`);
+      setText('sm-load-power', `${{mobile.load_w ?? '--'}} W`);
+      const mobileLang = document.getElementById('sm-language-btn');
+      if (mobileLang) mobileLang.textContent = panelLanguage === 'ru' ? 'EN' : 'RU';
 
       const mcol = d.mqtt.connected ? '#4caf50' : '#f44336';
       const mqttStatus = document.getElementById('mqtt_status_btn');
