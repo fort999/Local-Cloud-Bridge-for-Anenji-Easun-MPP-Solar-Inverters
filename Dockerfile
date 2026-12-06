@@ -16,6 +16,7 @@ ENV HTTP_PROXY="" \
     https_proxy=""
 
 COPY inverter_bridge.py /app/inverter_bridge.py
+COPY smartess_house.jpg /app/smartess_house.jpg
 COPY run.sh /app/run.sh
 RUN chmod a+x /app/run.sh
 

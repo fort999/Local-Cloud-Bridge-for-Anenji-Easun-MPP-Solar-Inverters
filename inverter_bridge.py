@@ -1444,6 +1444,7 @@ def build_api_data() -> dict:
       "name": main_dev.cfg.get("name", "Solar inverter") if main_dev else "Solar inverter",
       "online": a_on, "pv_w": a_pv_w + tot_island_pv_w, "grid_w": a_grid_w,
       "batt_w": abs(batt_w), "load_w": a_load_w + tot_island_load_w,
+      "batt_sign": batt_sign_top,
       "soc": f"{a_soc}%" if show_soc_num else "--",
       "output_hz": f"{a_out_f:.1f}" if a_on else "--",
       "output_va": a_load_va, "status": a_mode if a_on else "OFFLINE"
@@ -1604,12 +1605,14 @@ def render_main_page_html() -> str:
     .sm-device h1{{font-size:21px;margin:0 0 4px;font-weight:600;}}
     .sm-device span{{font-size:13px;color:#85909a;}}
     .sm-language{{border:0;background:#e6f4ed;color:#3b9867;border-radius:18px;padding:8px 12px;font-weight:700;}}
-    .sm-energy{{height:350px;position:relative;margin:0 -8px 12px;background:linear-gradient(#e9f8f6,#fff);border-radius:24px;overflow:hidden;}}
-    .sm-house{{position:absolute;width:100%;height:100%;inset:0;}}
-    .sm-flow-label{{position:absolute;z-index:1;min-width:76px;padding:8px 11px;background:rgba(255,255,255,.92);border-radius:18px;box-shadow:0 3px 12px #47706a22;display:flex;flex-direction:column;gap:3px;font-size:13px;}}
-    .sm-flow-label strong{{font-size:12px;color:#6b7981;font-weight:500;}}
-    .sm-grid{{left:4%;top:30%;}} .sm-pv{{right:5%;top:9%;}}
-    .sm-battery{{left:38%;top:53%;}} .sm-load{{right:4%;bottom:14%;}}
+    .sm-energy{{aspect-ratio:529 / 432;position:relative;margin:0 -8px 12px;overflow:hidden;}}
+    .sm-house-photo{{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;}}
+    .sm-house{{display:none;}}
+    .sm-flow-label{{position:absolute;z-index:2;min-width:0;padding:0;background:transparent;border-radius:0;box-shadow:none;display:block;font-size:13px;}}
+    .sm-flow-label span{{display:none;}}
+    .sm-flow-label strong{{display:block;padding:1px 3px;background:#fff;border-radius:4px;font-size:12px;line-height:14px;color:#263238;font-weight:600;white-space:nowrap;}}
+    .sm-grid{{left:8%;top:21%;}} .sm-pv{{left:64%;top:9%;}}
+    .sm-battery{{left:33%;top:48%;}} .sm-load{{left:67%;top:88%;}}
     .sm-metrics{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}}
     .sm-metric{{min-height:84px;display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:20px;box-shadow:0 4px 16px #2c53600a;}}
     .sm-icon{{width:46px;height:46px;flex:0 0 46px;border-radius:50%;display:grid;place-items:center;font-size:25px;background:#edf8f1;color:#53ad78;}}
@@ -1642,6 +1645,7 @@ def render_main_page_html() -> str:
       <div class="sm-flow-label sm-pv"><span>СЭС</span><strong id="sm-pv">-- W</strong></div>
       <div class="sm-flow-label sm-battery"><span>АКБ</span><strong id="sm-battery">-- W</strong></div>
       <div class="sm-flow-label sm-load"><span>Нагрузка</span><strong id="sm-load">-- W</strong></div>
+      <img class="sm-house-photo" src="smartess_house.jpg" alt="Дом с солнечными панелями">
       <svg class="sm-house" viewBox="0 0 360 300" role="img" aria-label="Solar-powered home">
         <path d="M56 133 178 43l127 89v111H56Z" fill="#e9f4f2" stroke="#719d9b" stroke-width="4"/>
         <path d="m47 133 130-99 139 96-7 11L178 57 54 146Z" fill="#dbe8eb" stroke="#587d85" stroke-width="4"/>
@@ -2114,10 +2118,10 @@ def render_main_page_html() -> str:
       setText('sm-device-name', mobile.name || 'Solar inverter');
       setText('sm-device-status', mobile.status || 'OFFLINE');
       document.getElementById('sm-online-dot')?.classList.toggle('online', !!mobile.online);
-      setText('sm-grid', `${{mobile.grid_w ?? '--'}} W`);
-      setText('sm-pv', `${{mobile.pv_w ?? '--'}} W`);
-      setText('sm-battery', `${{mobile.batt_w ?? '--'}} W`);
-      setText('sm-load', `${{mobile.load_w ?? '--'}} W`);
+      setText('sm-grid', mobile.grid_w ?? '--');
+      setText('sm-pv', mobile.pv_w ?? '--');
+      setText('sm-battery', `${{mobile.batt_sign || ''}}${{mobile.batt_w ?? '--'}}`);
+      setText('sm-load', mobile.load_w ?? '--');
       setText('sm-frequency', `${{mobile.output_hz ?? '--'}} Hz`);
       setText('sm-battery-power', `${{mobile.batt_w ?? '--'}} W`);
       setText('sm-soc', mobile.soc || '-- %');
@@ -2343,6 +2347,20 @@ class BridgeWebHandler(BaseHTTPRequestHandler):
     return path
 
   def do_GET(self):
+    if self._request_path() == "/smartess_house.jpg":
+      asset_path = os.path.join(os.path.dirname(__file__), "smartess_house.jpg")
+      try:
+        with open(asset_path, "rb") as asset:
+          image_data = asset.read()
+      except OSError:
+        self.send_error(404)
+        return
+      self.send_response(200)
+      self.send_header("Content-type", "image/jpeg")
+      self.send_header("Content-Length", str(len(image_data)))
+      self.end_headers()
+      self.wfile.write(image_data)
+      return
     if self._request_path() == "/api/data":
       self.send_response(200)
       self.send_header("Content-type", "application/json; charset=utf-8")
