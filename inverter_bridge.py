@@ -1585,6 +1585,27 @@ def render_main_page_html() -> str:
   .ent-lbl{{font-size:10.5px;color:#90a4ae;}}
   .ent-lbl small{{color:#607d8b;font-size:9.5px;}}
   .ent-val{{font-size:13px;font-weight:bold;font-family:monospace;margin-top:1px;}}
+  @media (max-width: 600px) {{
+    body{{margin:10px auto;padding:0 10px;}}
+    .lcd-bezel{{padding:8px;margin-bottom:12px;border-width:3px;}}
+    .lcd-screen{{--dpi-txt:1.4;--dpi-ico:1.15;}}
+    .lcd-topbar{{flex-wrap:wrap;justify-content:space-between;white-space:normal;gap:8px 12px;}}
+    .lcd-topbar>div{{flex:1 1 42%;}}
+    .lcd-tag{{font-size:calc(12px * var(--dpi-txt,1));}}
+    .lcd-big{{font-size:calc(19px * var(--dpi-txt,1));}}
+    .lcd-unit{{font-size:calc(13px * var(--dpi-txt,1));}}
+    .kiosk-btn{{padding:7px 10px;font-size:13px;}}
+    .lcd-leds-bar{{flex-wrap:wrap;gap:8px;font-size:13px;}}
+    .ent-grid{{grid-template-columns:1fr;gap:8px;}}
+    .ent-cell{{padding:8px 10px;}}
+    .ent-lbl{{font-size:13px;}}
+    .ent-lbl small{{font-size:11px;}}
+    .ent-val{{font-size:17px;margin-top:3px;}}
+    #device_cards>div{{padding:12px !important;}}
+    #device_cards h3{{font-size:18px !important;}}
+    #device_cards h3+span{{font-size:14px !important;}}
+    #device_cards>div>div:nth-child(2){{font-size:13px !important;line-height:1.45;}}
+  }}
   </style>
   </head>
   <body>
